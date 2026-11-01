@@ -45,7 +45,6 @@ df_ic = pd.read_csv(os.path.join("datasets", "initial_conditions.csv"))
 # Extract the unique batch IDs
 train_batch_ids = [1,10,19,64,73,82,127,136,145,442,451,460,505,514,523,568,577,586,883,892,901,946,955,964,1009,1018,1027]
 test_batch_ids = [2,515,1028]
-batch_ids = [1,10,19,64,73,82,127,136,145,442,451,460,505,514,523,568,577,586,883,892,901,946,955,964,1009,1018,1027, 2,515,1028]
 
 #imports seperate batch .csv files into one df
 dfs = []
@@ -93,10 +92,10 @@ if do_training:
                 y_min = 0
                 y_max = np.max(df.loc[:, feature_plot])
 
-
                 # Leave-one-batch-out cross-validation
                 for batch_id_test in train_batch_ids:
 
+                    #Sets the initial condition for this set of data
                     idx_ic = (df_ic["Batch ID"] == batch_id_test).idxmax()
 
                     # Training batches contain all batches except the test batch
@@ -291,7 +290,7 @@ if do_training:
     df_export = pd.DataFrame.from_records(records, columns=cols_export)
     df_export.to_csv(os.path.join("tables", "rmse_results.csv"), index=False)
 
-#Following code creates model using best hyperparamaters and trained on entire training set.
+#Following code creates model using best hyperparameters and trained on entire training set.
 #Using this new model, forecasts are made using data from the 3 isolated test batches.
 best_p = 3
 best_degree = 2
@@ -405,99 +404,209 @@ for glc in glucose_values:
             print(f"ICs tested: {current_ic}/{total_ics}")
 
             x_initial = np.array([glc, gln, 0.0, 0.0, vcd, vcd, 0.0])
-            x_forecast = [x_initial]
 
-            while len(x_forecast) < n_timepoints:
+            # Stores results from repeated forecast simulations.
+            stp_harvest_times = []
+            stp_mabs = []
+            stp_values = []
+            stp_profits = []
+            stp_space_time_profits = []
+            stp_space_time_yields = []
 
-                x_lag = x_forecast[::-1][:best_p]
+            dr_harvest_times = []
+            dr_mabs = []
+            dr_values = []
+            dr_profits = []
+            dr_space_time_profits = []
+            dr_space_time_yields = []
 
-                while len(x_lag) < best_p:
-                    x_lag.append(x_lag[-1])
+            # Repeated simulations are performed to estimate prediction intervals.
+            for _ in range(n_simulations):
 
-                x_lag = np.expand_dims(np.concatenate(x_lag), axis=0)
+                x_forecast = [x_initial.copy()]
 
-                x_next = final_model.predict(x_lag)
-                x_next = np.clip(x_next, a_min=a_min, a_max=a_max)
+                while len(x_forecast) < n_timepoints:
 
-                x_forecast.append(x_next[0])
+                    x_lag = x_forecast[::-1][:best_p]
 
-            x_forecast = np.array(x_forecast)
+                    while len(x_lag) < best_p:
+                        x_lag.append(x_lag[-1])
 
-            #Profile of all mAb values are extracted. Cost calculations are done below.
-            #For every time point, associated cost is calculated using mAb value at that time.
-            #Profiles for the cost values are made.
-            mab_profile = x_forecast[:, idx_fp]
+                    x_lag = np.expand_dims(np.concatenate(x_lag), axis=0)
 
-            cost = 10 * glc + 20 * gln + 0.0005 * vcd
+                    # Residual errors from the training data are sampled and treated as white noise.
+                    white_noise = []
 
-            culture_value_profile = 1000 * mab_profile
-            profit_profile = culture_value_profile - cost
+                    for j in range(x_cur_train_res.shape[1]):
+                        white_noise.append(rng.choice(x_cur_train_res[:, j]))
 
-            time_days = t_forecast / 24
+                    white_noise = np.array([white_noise])
 
-            space_time_profit_profile = profit_profile / (time_days + downtime_d)
+                    x_next = final_model.predict(x_lag)
+                    x_next = np.clip(x_next, a_min=a_min, a_max=a_max)
 
-            #
-            #Following sections finds best harvest time using max. space-time profit criteria to calculate costs/profit.
-            #
+                    # White noise is added to the forecast.
+                    x_next = x_next + white_noise
 
-            #"Best" harvest time point for the I.C. is calculated by taking maximal value of space-time profit.
-            harvest_idx_stp = np.argmax(space_time_profit_profile)
-            harvest_time_d = time_days[harvest_idx_stp]
+                    # Negative concentrations are prevented.
+                    x_next = np.clip(x_next[0], a_min=0, a_max=None)
 
-            best_mab = mab_profile[harvest_idx_stp]
-            culture_value = culture_value_profile[harvest_idx_stp]
-            profit = profit_profile[harvest_idx_stp]
-            space_time_profit = space_time_profit_profile[harvest_idx_stp]
-            space_time_yield = best_mab / (harvest_time_d + downtime_d)
+                    x_forecast.append(x_next)
 
-            records_opt_stp.append((glc, gln, vcd, harvest_time_d, best_mab, cost, culture_value, profit, space_time_profit, space_time_yield))
+                x_forecast = np.array(x_forecast)
 
-            #
-            #Following section calculates costs/profit based on finding point of diminishing return.
-            #
+                # Profile of all mAb values are extracted. Cost calculations are done below.
+                # For every time point, associated cost is calculated using mAb value at that time.
+                # Profiles for the cost values are made.
+                mab_profile = x_forecast[:, idx_fp]
 
-            #Rate of mAb production is calculated between each time point using linear slope equation.
-            dmab_dt = np.diff(mab_profile) / np.diff(t_forecast)
+                cost = 10 * glc + 20 * gln + 0.0005 * vcd
 
-            #If increase of mAb prod. is less than 5% of max. rate, enough growth time has been considered to be allocated.
-            threshold = 0.05 * np.max(dmab_dt)
-            harvest_idx_dr = len(mab_profile) - 1
+                culture_value_profile = 1000 * mab_profile
+                profit_profile = culture_value_profile - cost
 
-            for i, slope in enumerate(dmab_dt):
-                if slope < threshold:
-                    harvest_idx_dr = i + 1
-                    break
+                time_days = t_forecast / 24
 
-            harvest_time_d = time_days[harvest_idx_dr]
+                space_time_profit_profile = profit_profile / (time_days + downtime_d)
 
-            best_mab = mab_profile[harvest_idx_dr]
-            culture_value = culture_value_profile[harvest_idx_dr]
-            profit = profit_profile[harvest_idx_dr]
+                #
+                # Following sections finds best harvest time using max. space-time profit criteria to calculate costs/profit.
+                #
 
-            space_time_profit = profit / (harvest_time_d + downtime_d)
-            space_time_yield = best_mab / (harvest_time_d + downtime_d)
+                # "Best" harvest time point for the I.C. is calculated by taking maximal value of space-time profit.
+                harvest_idx_stp = np.argmax(space_time_profit_profile)
+                harvest_time_d = time_days[harvest_idx_stp]
 
-            records_opt_dr.append((glc, gln, vcd, harvest_time_d, best_mab, cost, culture_value, profit, space_time_profit, space_time_yield))
+                best_mab = mab_profile[harvest_idx_stp]
+                culture_value = culture_value_profile[harvest_idx_stp]
+                profit = profit_profile[harvest_idx_stp]
+                space_time_profit = space_time_profit_profile[harvest_idx_stp]
+                space_time_yield = best_mab / (harvest_time_d + downtime_d)
+
+                stp_harvest_times.append(harvest_time_d)
+                stp_mabs.append(best_mab)
+                stp_values.append(culture_value)
+                stp_profits.append(profit)
+                stp_space_time_profits.append(space_time_profit)
+                stp_space_time_yields.append(space_time_yield)
+
+                #
+                # Following section calculates costs/profit based on finding point of diminishing return.
+                #
+
+                # Rate of mAb production is calculated between each time point using linear slope equation.
+                dmab_dt = np.diff(mab_profile) / np.diff(t_forecast)
+
+                # If increase of mAb prod. is less than 5% of max. rate, enough growth time has been considered to be allocated.
+                threshold = 0.05 * np.max(dmab_dt)
+                harvest_idx_dr = len(mab_profile) - 1
+
+                for i, slope in enumerate(dmab_dt):
+                    if slope < threshold:
+                        harvest_idx_dr = i + 1
+                        break
+
+                harvest_time_d = time_days[harvest_idx_dr]
+
+                best_mab = mab_profile[harvest_idx_dr]
+                culture_value = culture_value_profile[harvest_idx_dr]
+                profit = profit_profile[harvest_idx_dr]
+
+                space_time_profit = profit / (harvest_time_d + downtime_d)
+                space_time_yield = best_mab / (harvest_time_d + downtime_d)
+
+                dr_harvest_times.append(harvest_time_d)
+                dr_mabs.append(best_mab)
+                dr_values.append(culture_value)
+                dr_profits.append(profit)
+                dr_space_time_profits.append(space_time_profit)
+                dr_space_time_yields.append(space_time_yield)
+
+            # 95% prediction intervals and median values are calculated from the forecast simulations.
+            stp_harvest_time = np.quantile(stp_harvest_times, 0.5)
+            stp_harvest_lower = np.quantile(stp_harvest_times, alpha / 2)
+            stp_harvest_upper = np.quantile(stp_harvest_times, 1 - alpha / 2)
+
+            stp_mab = np.quantile(stp_mabs, 0.5)
+            stp_mab_lower = np.quantile(stp_mabs, alpha / 2)
+            stp_mab_upper = np.quantile(stp_mabs, 1 - alpha / 2)
+
+            stp_value = np.quantile(stp_values, 0.5)
+            stp_value_lower = np.quantile(stp_values, alpha / 2)
+            stp_value_upper = np.quantile(stp_values, 1 - alpha / 2)
+
+            stp_profit = np.quantile(stp_profits, 0.5)
+            stp_profit_lower = np.quantile(stp_profits, alpha / 2)
+            stp_profit_upper = np.quantile(stp_profits, 1 - alpha / 2)
+
+            stp_space_time_profit = np.quantile(stp_space_time_profits, 0.5)
+            stp_space_time_profit_lower = np.quantile(stp_space_time_profits, alpha / 2)
+            stp_space_time_profit_upper = np.quantile(stp_space_time_profits, 1 - alpha / 2)
+
+            stp_space_time_yield = np.quantile(stp_space_time_yields, 0.5)
+            stp_space_time_yield_lower = np.quantile(stp_space_time_yields, alpha / 2)
+            stp_space_time_yield_upper = np.quantile(stp_space_time_yields, 1 - alpha / 2)
+
+            records_opt_stp.append((glc, gln, vcd, stp_harvest_time, stp_harvest_lower, stp_harvest_upper, stp_mab, stp_mab_lower,stp_mab_upper, cost, stp_value, stp_value_lower, stp_value_upper, stp_profit, stp_profit_lower,stp_profit_upper, stp_space_time_profit, stp_space_time_profit_lower, stp_space_time_profit_upper,stp_space_time_yield, stp_space_time_yield_lower, stp_space_time_yield_upper))
+
+            dr_harvest_time = np.quantile(dr_harvest_times, 0.5)
+            dr_harvest_lower = np.quantile(dr_harvest_times, alpha / 2)
+            dr_harvest_upper = np.quantile(dr_harvest_times, 1 - alpha / 2)
+
+            dr_mab = np.quantile(dr_mabs, 0.5)
+            dr_mab_lower = np.quantile(dr_mabs, alpha / 2)
+            dr_mab_upper = np.quantile(dr_mabs, 1 - alpha / 2)
+
+            dr_value = np.quantile(dr_values, 0.5)
+            dr_value_lower = np.quantile(dr_values, alpha / 2)
+            dr_value_upper = np.quantile(dr_values, 1 - alpha / 2)
+
+            dr_profit = np.quantile(dr_profits, 0.5)
+            dr_profit_lower = np.quantile(dr_profits, alpha / 2)
+            dr_profit_upper = np.quantile(dr_profits, 1 - alpha / 2)
+
+            dr_space_time_profit = np.quantile(dr_space_time_profits, 0.5)
+            dr_space_time_profit_lower = np.quantile(dr_space_time_profits, alpha / 2)
+            dr_space_time_profit_upper = np.quantile(dr_space_time_profits, 1 - alpha / 2)
+
+            dr_space_time_yield = np.quantile(dr_space_time_yields, 0.5)
+            dr_space_time_yield_lower = np.quantile(dr_space_time_yields, alpha / 2)
+            dr_space_time_yield_upper = np.quantile(dr_space_time_yields, 1 - alpha / 2)
+
+            records_opt_dr.append((glc, gln, vcd, dr_harvest_time, dr_harvest_lower, dr_harvest_upper, dr_mab, dr_mab_lower, dr_mab_upper,cost, dr_value, dr_value_lower, dr_value_upper, dr_profit, dr_profit_lower, dr_profit_upper,dr_space_time_profit, dr_space_time_profit_lower, dr_space_time_profit_upper, dr_space_time_yield,dr_space_time_yield_lower, dr_space_time_yield_upper))
 
 cols = [
     "Initial Glucose [mM]",
     "Initial Glutamine [mM]",
     "Initial VCD [cells/mL]",
-    "Harvest Time [d]", "mAb [mg/L]",
+    "Harvest Time [d]",
+    "Harvest Time PI Lower [d]",
+    "Harvest Time PI Upper [d]",
+    "mAb Median [mg/L]",
+    "mAb PI Lower [mg/L]",
+    "mAb PI Upper [mg/L]",
     "Cell Culture Cost [$/L]",
-    "Cell Culture Value [$/L]",
-    "Profit [$/L]",
-    "Space-Time Profit [$/(L*d)]",
-    "Space-Time Yield [mg/(L*d)]"]
+    "Cell Culture Value Median [$/L]",
+    "Cell Culture Value PI Lower [$/L]",
+    "Cell Culture Value PI Upper [$/L]",
+    "Profit Median [$/L]",
+    "Profit PI Lower [$/L]",
+    "Profit PI Upper [$/L]",
+    "Space-Time Profit Median [$/(L*d)]",
+    "Space-Time Profit PI Lower [$/(L*d)]",
+    "Space-Time Profit PI Upper [$/(L*d)]",
+    "Space-Time Yield Median [mg/(L*d)]",
+    "Space-Time Yield PI Lower [mg/(L*d)]",
+    "Space-Time Yield PI Upper [mg/(L*d)]"
+]
 
 #Max. space-time profit based results export.
 df_opt_stp = pd.DataFrame(records_opt_stp, columns=cols)
-df_opt_stp.sort_values("Space-Time Profit [$/(L*d)]", ascending=False, inplace=True)
+df_opt_stp.sort_values("Space-Time Profit Median [$/(L*d)]", ascending=False, inplace=True)
 df_opt_stp.to_csv(os.path.join("tables", "optimization_results_stp.csv"), index=False)
 
 #Diminishing returns optimization results export
 df_opt_dr = pd.DataFrame(records_opt_dr, columns=cols)
-df_opt_dr.sort_values("Space-Time Profit [$/(L*d)]", ascending=False, inplace=True)
+df_opt_dr.sort_values("Space-Time Profit Median [$/(L*d)]", ascending=False, inplace=True)
 df_opt_dr.to_csv(os.path.join("tables", "optimization_results_dr.csv"), index=False)
 
