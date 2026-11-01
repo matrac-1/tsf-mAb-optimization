@@ -1,5 +1,6 @@
 # Optimization of Initial Conditions for Monoclonal Antibody Production Using Time Series Forecasting
 Monoclonal antibodies (mAb) are antibodies that are made from uniquely cloned white blood cells. They are an important part of newly developed cancer treatments, as they can mark cancer cells for destruction by the immune system. This project uses time series forecasting to optimize the initial conditions of a monoclonal antibody growing system. The goal of doing so is to maximise the space-time profit of the monoclonal antibody production process. 
+
 ## Highlights
 -	Trained different non-linear vector autoregression (NVAR) models for time series forecasting
 -	Identified “best” non-linear vector autoregression model by type (poly. Vs kNN) and hyperparameters (p, degree, k)
@@ -98,24 +99,25 @@ Once the NVAR approach was selected, the non-linear component still had to be ch
 |knn |4  |30 |0.24158191050480138|0.16324409268616002|
 
 The table above demonstrates that the polynomial approach with *p* =3 has the best mean RMSE results of all tested, with it being 40% to 50% lower than any results achieved with kNN. It also has one of the lowest standard deviations for RMSE, showing consistency in the results. From the generated forecast plots, we can also see that in every single case, a polynomial of degree 2 gave the best results, based on grid search cross-validation. It is also interesting to note that, for both approaches, using 4 or more lagged valued generated very unstable results with wide prediction intervals, as can be seen below. Here is an example with the polynomial approach.
-![Poly. VCD 800k, p=04 plot]( tsf-mAb-optimization/figures/figure_poly_p04_vcd_800000.png at main · matrac-1/tsf-mAb-optimization "Example of poor model when p=4, VCD=800k, with polynomial of degree 2")
+
+![Poly. VCD 800k, p=04 plot](figures/figure_poly_p04_vcd_800000.png "Example of poor model when p=4, VCD=800k, with polynomial of degree 2")
 
 We can also argue the polynomial approach is better qualitatively. For the same amount of lagged values used, kNN often had more forecasts deviating significantly from the observed laboratory results. For example, lets compare the results for polynomial and kNN models with *p* =3:
 Polynomial:
 
-![Poly. VCD 200k]( tsf-mAb-optimization/figures/figure_poly_p03_vcd_200000.png at main · matrac-1/tsf-mAb-optimization" p=3, VCD=200k, with polynomial of degree 2")
+![Poly. VCD 200k](figures/figure_poly_p03_vcd_200000.png "p=3, VCD=200k, with polynomial of degree 2")
 
-![Poly. VCD 800k]( tsf-mAb-optimization/figures/figure_poly_p03_vcd_800000.png at main · matrac-1/tsf-mAb-optimization" p=3, VCD=800k, with polynomial of degree 2")
+![Poly. VCD 800k](figures/figure_poly_p03_vcd_800000.png " p=3, VCD=800k, with polynomial of degree 2")
 
-![Poly. VCD 1400k]( tsf-mAb-optimization/figures/figure_poly_p03_vcd_1400000.png at main · matrac-1/tsf-mAb-optimization" p=3, VCD=1400k, with polynomial of degree 2")
+![Poly. VCD 1400k](figures/figure_poly_p03_vcd_1400000.png " p=3, VCD=1400k, with polynomial of degree 2")
 
 kNN:
 
-![kNN VCD 200k]( tsf-mAb-optimization/figures/figure_knn_p03_vcd_200000.png at main · matrac-1/tsf-mAb-optimization" p=3, VCD=200k, with kNN of 6 neighbours")
+![kNN VCD 200k](figures/figure_knn_p03_vcd_200000.png " p=3, VCD=200k, with kNN of 6 neighbours")
 
-![kNN VCD 800k]( tsf-mAb-optimization/figures/figure_knn_p03_vcd_800000.png at main · matrac-1/tsf-mAb-optimization" p=3, VCD=800k, with kNN of 6 neighbours")
+![kNN VCD 800k](figures/figure_knn_p03_vcd_800000.png " p=3, VCD=800k, with kNN of 6 neighbours")
 
-![kNN VCD 1400k]( tsf-mAb-optimization/figures/figure_knn_p03_vcd_1400000.png at main · matrac-1/tsf-mAb-optimization" p=3, VCD=1400k, with kNN of 6 neighbours")
+![kNN VCD 1400k](figures/figure_knn_p03_vcd_1400000.png " p=3, VCD=1400k, with kNN of 6 neighbours")
 
 Generally, it’s shown above that kNN tends to underestimate mAb production for several initial conditions compared to the polynomial version of the NVAR model. As such, the polynomial approach, using *p* =3 and a degree of 2.
 ### Model Limitations
