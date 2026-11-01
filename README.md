@@ -143,14 +143,18 @@ It should be noted that the STP approach, overall, showed much better space-time
 
 ### Final Recommendation
 Since STP space-time and overall profits are significantly better for little difference in harvest time, the following best set of initial conditions would be recommended to be used for mAb cell culture growth:
-|Parameter              |Value |
+|Parameter              |      |
+|-----------------------|------|
 |Initial Glucose (mM)   |13    |
 |Initial Glutamine (mM) |2.09  |
 |Initial VCD (cells/mL) |200000|
 |Harvest Time (d)       |10    |
 |Cell Culture Cost ($/L)|271.82|
 
+Resulting in the following:
+
 |Parameter                  |PI Lower|Median|PI Upper|
+|---------------------------|--------|------|--------|
 |mAb (mg/L)                 |0.48    |0.59  |0.86    |
 |Cell Culture Value ($/L)   |481.28  |586.06|855.69  |
 |Profit ($/L)               |209.46  |314.25|583.87  |
