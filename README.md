@@ -144,7 +144,7 @@ The top 5 runs for both methods showed glutamine initial concentrations ranging 
 ### Best Harvest Times
 For STP, the best maximum space-time profits were achieved after 10 to 11 days. For the DR approach, the point of diminishing returns was usually achieved after 7 to 8 days. This difference makes sense, as mAb production naturally begins to slow down before it reaches its maximum value. 
 
-It should be noted that the STP approach, overall, showed much better space-time profit results, going from 20 $/(L * D) for DR to 30 $/(L * D) for STP.
+It should be noted that the STP approach, overall, showed much better space-time profit results, going from 20 $ /(L * D) for DR to 30 $/(L * D)  for STP.
 
 ### Final Recommendation
 Since STP space-time and overall profits are significantly better for little difference in harvest time, the set of initial conditions below would be recommended to obtaine the best results. Please note these conditons are the *second* best according to the analysis. These were chosen as the #1 result from STP fell close to the range of unreliable results for the model used discussed in the analysis section.
