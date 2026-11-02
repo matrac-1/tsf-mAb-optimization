@@ -79,7 +79,7 @@ n_iters = len(model_types) * p_max * len(train_batch_ids) * n_simulations
 c_iter = 0
 records = []
 
-do_training = False
+do_training = True
 if do_training:
     for model_type in model_types:
         # Evaluate NVAR models with different numbers of lagged values

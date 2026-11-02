@@ -6,7 +6,12 @@ Monoclonal antibodies (mAb) are antibodies that are made from uniquely cloned wh
 -	Identified “best” non-linear vector autoregression model by type (poly. Vs kNN) and hyperparameters (p, degree, k)
 -	Optimized space-time profit and initial conditions via 2 distinct approaches; maximal mAb concentration achieved vs. point of diminishing return approach.
 ## Environment 
-TBD
+- python=3.14.7
+  - numpy=2.5.2
+  - pandas=3.0.5
+  - scikit-learn=1.9.0
+  - scipy=1.18.0
+  - matplotlib=3.11.0
 ## Code Design
 The following section discuses the general workflow that was used to generate and use the time forecasting NVAR models. The initial basis of the workflow was adapted from code developed by Chahal, S. (2026) [1]. 
 ### Classes and Functions Used
@@ -142,24 +147,25 @@ For STP, the best maximum space-time profits were achieved after 10 to 11 days. 
 It should be noted that the STP approach, overall, showed much better space-time profit results, going from 20 $/(L * D) for DR to 30 $/(L * D) for STP.
 
 ### Final Recommendation
-Since STP space-time and overall profits are significantly better for little difference in harvest time, the following best set of initial conditions would be recommended to be used for mAb cell culture growth:
-|Parameter              |      |
+Since STP space-time and overall profits are significantly better for little difference in harvest time, the set of initial conditions below would be recommended to obtaine the best results. Please note these conditons are the *second* best according to the analysis. These were chosen as the #1 result from STP fell close to the range of unreliable results for the model used discussed in the analysis section.
+
+|Initial Condition      |Value |
 |-----------------------|------|
-|Initial Glucose (mM)   |13    |
-|Initial Glutamine (mM) |2.09  |
-|Initial VCD (cells/mL) |200000|
+|Initial Glucose (mM)   |19    |
+|Initial Glutamine (mM) |2.64  |
+|Initial VCD (cells/mL) |350000|
 |Harvest Time (d)       |10    |
-|Cell Culture Cost ($/L)|271.82|
+|Cell Culture Cost ($/L)|417.73|
 
 Resulting in the following:
 
 |Parameter                  |PI Lower|Median|PI Upper|
 |---------------------------|--------|------|--------|
-|mAb (mg/L)                 |0.48    |0.59  |0.86    |
-|Cell Culture Value ($/L)   |481.28  |586.06|855.69  |
-|Profit ($/L)               |209.46  |314.25|583.87  |
-|Space-Time Profit ($/(L·d))|22.37   |31.63 |39.93   |
-|Space-Time Yield (mg/(L·d))|0.042   |0.054 |0.082   |
+|mAb (mg/L)                 |0.64    |0.79  |0.98    |
+|Cell Culture Value ($/L)   |637.20  |790.22|977.20  |
+|Profit ($/L)               |219.47  |372.50|559.47  |
+|Space-Time Profit ($/(L·d))|21.08   |31.16 |39.16   |
+|Space-Time Yield (mg/(L·d))|0.051   |0.068 |0.092   |
  
 ## References
 [1] Chahal, S. (2026). ml-appl-biochem-eng. GitHub repository.
